@@ -1,0 +1,8 @@
+Example LJ only | Makarov & Makarova 10.71267/mencom.7580 Table 1 | Rmin/2 in A, epsilon in kcal/mol
+MASS
+si 28.0855
+ci 12.0100
+
+NONBON
+  si       1.77800233   0.01501004
+  ci       2.00100187   0.11307553

@@ -1,0 +1,58 @@
+
+; Run control
+integrator    = md           ; Algorithm: Leap-Frog integrator
+dt            = 0.002        ; Timestep: 2 fs
+tinit         = 0            ; Starting time
+nsteps        = 500000000     ; Number of steps
+comm-mode     = Linear
+nstcomm       = 100
+
+; Output control
+nstxout            = 500000   ;  10 trr output frames
+nstvout            = 500000
+nstfout            = 500000
+nstxout-compressed = 0        ; don't output xtc  frames
+nstlog             = 10000
+nstcalcenergy      = 10000
+nstenergy          = 10000    ; 500 energy output frames
+ 
+; Neighbor searching
+cutoff-scheme = Verlet       ; pair list with buffering                                              
+nstlist       = 20           ; Frequency to update the neighbor list                                 
+ns-type       = grid         ; Make a grid in the box and only check atoms in neighboring grid cells 
+pbc           = xyz          ; Periodic boundary conditions in all directions                        
+
+; Electrostatics
+coulombtype    = PME         ; Particle-Mesh-Ewals electrostatics                         
+pme-order      = 4           ; Interpolation order for PME. 4 equals cubic interpolation. 
+fourierspacing = 0.10        ; Fourier-space grid point spacing (lower limit)             
+rcoulomb       = 1.2         ; Distance for the Coulomb cut-off                           
+
+; VdW
+rvdw          = 1.2          ; distance for the Lennard-Jones or cut-off                       
+DispCorr      = EnerPres     ; apply long range dispersion corrections for Energy and Pressure 
+
+; Temperature coupling                 
+tcoupl          = v-rescale        ; Temperature coupling algorithm
+ref-t =          334
+tau-t =            1
+tc-grps = system           ; Reference temperatures (K) per group
+
+; Pressure coupling
+pcoupl           = Parrinello-Rahman   ; Pressure coupling algorithm
+tau-p            = 4               ; Coupling relaxation time constant
+pcoupltype       = anisotropic           ; Scale box isotropically in all directions
+compressibility  = 4.5e-5 4.5e-5 4.5e-5 0 0 0 ; Compressibility of water
+ref-p            = 1 1 1 0 0 0                ; Reference pressure in bar
+refcoord-scaling = all                 ; Scale all coordinates when scaling the box volume
+nstpcouple       = 9                  ; Pressure coupling frequency
+
+; Bonds
+continuation         = no              ; Apply constraints to the start configuration 
+constraints          = H-bonds       ; Constrain all bonds to make larger timestep possible
+
+constraint-algorithm = LINCS           ; Constraint algorithm
+lincs-order          = 6               ; Some contraint algorithm settings
+lincs-iter           = 1
+lincs-warnangle      = 30
+

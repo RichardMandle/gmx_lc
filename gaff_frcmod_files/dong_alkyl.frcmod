@@ -1,0 +1,18 @@
+Tetraalkylsilane subset | Dong et al. 10.1039/D1CP01169C SI S1-S3 | load a separate si/ci LJ file
+BOND
+si-ci   223.29    1.884
+ci-hc   375.92    1.097
+ci-c3   232.52    1.538
+
+ANGLE
+ci-si-ci    31.440    109.83
+si-ci-hc    36.650    111.17
+si-ci-c3    47.940    114.45
+hc-ci-hc    38.960    107.58
+hc-ci-c3    46.816    109.80
+hc-c3-ci    46.816    109.80
+c3-c3-ci    64.888    111.51
+
+DIHE
+X -si-ci-X    9     0.705       0.0        3.0
+X -ci-c3-X    9     1.156       0.0        3.0
