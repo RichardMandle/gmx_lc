@@ -60,7 +60,11 @@ if [[ $input != *.mol2 ]]; then
     trap 'rm -rf -- "$tmp"' EXIT
     ln -s "$(cd "$(dirname "$input")" && pwd)/$(basename "$input")" "$tmp/input.log"
     options=()
-    if (( silane )); then options+=(-at gaff2); fi
+    
+    if (( silane )); then
+    options+=(-at gaff2 -dr no)
+    fi
+    
     (cd "$tmp" && antechamber -i input.log -fi gout -o output.mol2 -fo mol2 \
         -c resp -nc 0 -m 1 -rn MOL "${options[@]}")
     [[ -s "$tmp/output.mol2" ]] || fail 'Antechamber produced no MOL2.'
