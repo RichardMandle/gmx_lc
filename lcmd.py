@@ -2,6 +2,7 @@
 
 import argparse
 import os
+import re
 import sys
 import subprocess
 import numpy as np
@@ -39,15 +40,18 @@ def run_with_input(cmd, input_text, stdout_file):
         sys.exit(1)
 
 
-def run_gmx_dipoles(tpr_file, begin):
+def run_gmx_dipoles(tpr_file, begin, trajectory=None):
     cmd = ["gmx", "dipoles", "-s", tpr_file, "-b", str(begin)]
+    if trajectory:
+        cmd.extend(["-f", trajectory])
     run_with_input(cmd, "0\n", "dip.txt")
     print("generated dip.txt and Mtot.xvg")
 
 
 def run_gmx_energy(tpr_file, begin, energy_select):
-    cmd = ["gmx", "energy", "-s", tpr_file, "-b", str(begin)]
-    run_with_input(cmd, f"{energy_select}\n", "energy.xvg")
+    cmd = ["gmx", "energy", "-s", tpr_file, "-b", str(begin), "-o", "energy.xvg"]
+    # gmx energy writes the numerical series itself. Its stdout is a text summary.
+    run_with_input(cmd, f"{energy_select}\n\n", os.devnull)
     print("generated energy.xvg")
 
 
@@ -126,20 +130,43 @@ def compute_p1_dipole(args):
     print(f"saved {fname}")
 
 
-def compute_ps(args):
-    dip_data = xvg_to_array("Mtot.xvg")
-    energy_data = xvg_to_array("energy.xvg")
+def volumes_at_times(filename, times):
+    """Read the Volume series in nm^3 at the dipole sampling times in ps."""
+    labels = {}
+    with open(filename) as stream:
+        for line in stream:
+            match = re.match(r'^\s*@\s+s(\d+)\s+legend\s+"([^"]+)"', line)
+            if match:
+                labels[int(match[1]) + 1] = match[2].strip().lower()
+            elif line.strip() and not line.lstrip().startswith(("#", "@", "&")):
+                break
+    data = xvg_to_array(filename)
+    cols = [col for col, name in labels.items() if name == "volume"]
+    if not labels and data.shape[1] == 2:
+        print("Unlabelled two-column XVG. Assuming time (ps) and volume (nm^3).", file=sys.stderr)
+        cols = [1]
+    if len(cols) != 1 or cols[0] >= data.shape[1]:
+        raise ValueError("Expected one Volume series. Regenerate with --energy-select Volume.")
+    t = data[:, 0]
+    if not np.isfinite(t).all() or np.any(np.diff(t) <= 0):
+        raise ValueError("Energy times must be finite and strictly increasing.")
+    # Energy output can be much more frequent than trajectory output.
+    idx = np.searchsorted(t, times - 1e-4)
+    if np.any(idx >= len(t)) or not np.allclose(t[idx], times, atol=1e-4, rtol=0):
+        raise ValueError("Missing volume at a dipole time. Check trajectory and energy timestamps.")
+    volumes = data[idx, cols[0]]
+    if not np.isfinite(volumes).all() or np.any(volumes <= 0):
+        raise ValueError("Expected positive finite volumes in nm^3.")
+    return volumes
 
+
+def compute_ps(args):
+    if args.window < 1:
+        raise ValueError("Use a positive -w window.")
+    dip_data = xvg_to_array("Mtot.xvg")[-args.window:]
     time = dip_data[:, 0]
     total_dipole = dip_data[:, 4]
-    volume = energy_data[:, 1]
-
-    n = min(len(time), len(total_dipole), len(volume))
-    window = min(args.window, n)
-
-    time = time[-window:]
-    total_dipole = total_dipole[-window:]
-    volume = volume[-window:]
+    volume = volumes_at_times("energy.xvg", time)
 
     if args.extract_final:
         time = np.asarray([time[-1]])
@@ -279,7 +306,7 @@ def main():
     parser.add_argument("-w", "--window", type=int, default=300, help="averaging window")
     parser.add_argument("-e", "--extract-final", action="store_true", help="use final value only")
 
-    parser.add_argument("--energy-select", default="21 22", help="gmx energy selection")
+    parser.add_argument("--energy-select", default="Volume", help="gmx energy selection including Volume")
     parser.add_argument("--atoms-per-mol", type=int, default=None, help="atoms per molecule")
     parser.add_argument("--stride", type=int, default=1, help="trajectory stride")
     parser.add_argument("--reuse", action="store_true", help="reuse existing xvg files")
@@ -293,7 +320,7 @@ def main():
             remove_files(["dip.txt", "Mtot.xvg"])
 
         if not os.path.exists("dip.txt") or not os.path.exists("Mtot.xvg"):
-            run_gmx_dipoles(args.structure, args.begin)
+            run_gmx_dipoles(args.structure, args.begin, args.traj)
 
     if args.ps:
         if not args.reuse:
