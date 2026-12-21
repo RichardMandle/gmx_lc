@@ -4,6 +4,16 @@ Tools and scripts for gromacs simulations of liquid crystals
 ## Instalation and quick start:
 Clone this repository into your home directory.
 
+I like wget because I'm lazy:
+```bash
+cd ~
+wget https://github.com/RichardMandle/gmx_lc/archive/refs/heads/main.zip
+unzip main.zip
+etc
+```
+
+Or with git:
+
 ```bash
 cd $HOME
 git clone https://github.com/RichardMandle/gmx_lc.git
